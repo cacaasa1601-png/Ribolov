@@ -1,364 +1,144 @@
 <!DOCTYPE html>
 <html lang="hr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Ribolovni Dnevnik Pro</title>
-    <style>
-        :root {
-            --bg-color: #0f172a;
-            --card-bg: #1e293b;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --accent: #0ea5e9;
-            --accent-hover: #0284c7;
-            --border: #334155;
-            --success: #10b981;
-            --danger: #ef4444;
-            --warning: #f59e0b;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        }
-
-        body {
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            padding: 16px;
-            padding-bottom: 40px;
-        }
-
-        header {
-            text-align: center;
-            margin-bottom: 16px;
-            padding-bottom: 12px;
-            border-bottom: 1px solid var(--border);
-        }
-
-        header h1 {
-            font-size: 1.5rem;
-            color: var(--accent);
-        }
-
-        .search-bar {
-            width: 100%;
-            padding: 12px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            background-color: var(--card-bg);
-            color: var(--text-main);
-            font-size: 0.95rem;
-            margin-bottom: 16px;
-        }
-
-        .btn-primary {
-            width: 100%;
-            background-color: var(--accent);
-            color: white;
-            border: none;
-            padding: 14px;
-            border-radius: 12px;
-            font-size: 1rem;
-            font-weight: bold;
-            cursor: pointer;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
-        }
-
-        .btn-gps {
-            width: 100%;
-            background-color: var(--warning);
-            color: #0f172a;
-            border: none;
-            padding: 10px;
-            border-radius: 8px;
-            font-size: 0.9rem;
-            font-weight: bold;
-            cursor: pointer;
-            margin-bottom: 16px;
-        }
-
-        .form-container {
-            background-color: var(--card-bg);
-            padding: 16px;
-            border-radius: 16px;
-            border: 1px solid var(--border);
-            margin-bottom: 24px;
-            display: none;
-        }
-
-        .form-container.active {
-            display: block;
-        }
-
-        .form-group {
-            margin-bottom: 14px;
-        }
-
-        label {
-            display: block;
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            margin-bottom: 6px;
-        }
-
-        input, textarea {
-            width: 100%;
-            padding: 12px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            font-size: 1rem;
-        }
-
-        input[type="file"] {
-            padding: 8px;
-            font-size: 0.9rem;
-        }
-
-        textarea {
-            resize: vertical;
-            min-height: 80px;
-        }
-
-        .row {
-            display: flex;
-            gap: 10px;
-        }
-
-        .row .form-group {
-            flex: 1;
-        }
-
-        .form-actions {
-            display: flex;
-            gap: 10px;
-            margin-top: 16px;
-        }
-
-        .btn-save {
-            flex: 2;
-            background-color: var(--success);
-            color: white;
-            border: none;
-            padding: 12px;
-            border-radius: 8px;
-            font-weight: bold;
-            font-size: 1rem;
-        }
-
-        .btn-cancel {
-            flex: 1;
-            background-color: var(--border);
-            color: white;
-            border: none;
-            padding: 12px;
-            border-radius: 8px;
-            font-size: 1rem;
-        }
-
-        .cards-list {
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-
-        .card {
-            background-color: var(--card-bg);
-            border-radius: 16px;
-            padding: 16px;
-            border: 1px solid var(--border);
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
-        }
-
-        .card-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid var(--border);
-            padding-bottom: 10px;
-            margin-bottom: 12px;
-        }
-
-        .card-date {
-            font-size: 1.15rem;
-            font-weight: bold;
-            color: var(--accent);
-        }
-
-        .btn-delete {
-            background: none;
-            border: none;
-            color: var(--danger);
-            font-size: 0.9rem;
-            cursor: pointer;
-            padding: 4px 8px;
-        }
-
-        .card-photo {
-            width: 100%;
-            max-height: 250px;
-            object-fit: cover;
-            border-radius: 10px;
-            margin-bottom: 12px;
-            border: 1px solid var(--border);
-        }
-
-        .grid-info {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-bottom: 12px;
-        }
-
-        .info-box {
-            background-color: rgba(15, 23, 42, 0.6);
-            padding: 10px;
-            border-radius: 10px;
-        }
-
-        .info-label {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            display: block;
-            margin-bottom: 2px;
-        }
-
-        .info-value {
-            font-size: 0.95rem;
-            font-weight: 500;
-        }
-
-        .notes-box {
-            background-color: rgba(15, 23, 42, 0.6);
-            padding: 10px;
-            border-radius: 10px;
-            font-size: 0.9rem;
-            line-height: 1.4;
-            color: #cbd5e1;
-            border-left: 3px solid var(--accent);
-        }
-
-        .empty-state {
-            text-align: center;
-            color: var(--text-muted);
-            margin-top: 40px;
-            font-size: 0.95rem;
-        }
-
-        /* Backup sekcija */
-        .backup-section {
-            margin-top: 40px;
-            padding-top: 20px;
-            border-top: 1px solid var(--border);
-            text-align: center;
-        }
-
-        .backup-title {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            margin-bottom: 12px;
-        }
-
-        .backup-actions {
-            display: flex;
-            gap: 10px;
-        }
-
-        .btn-backup {
-            flex: 1;
-            background-color: var(--card-bg);
-            color: var(--text-main);
-            border: 1px solid var(--border);
-            padding: 12px;
-            border-radius: 10px;
-            font-size: 0.9rem;
-            cursor: pointer;
-        }
-
-        .btn-backup:active {
-            background-color: var(--border);
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ribolovni Dnevnik</title>
+<style>
+body{background:#0f172a;color:#f8fafc;font-family:sans-serif;padding:16px;margin:0}
+h1{color:#0ea5e9;text-align:center;font-size:1.5rem}
+input,textarea{width:100%;padding:12px;margin:6px 0 12px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;box-sizing:border-box;font-size:1rem}
+button{width:100%;padding:14px;border:none;border-radius:10px;font-weight:bold;font-size:1rem;cursor:pointer;margin-bottom:10px}
+.btn-add{background:#0ea5e9;color:#fff}
+.btn-gps{background:#f59e0b;color:#0f172a}
+.btn-save{background:#10b981;color:#fff}
+.btn-cancel{background:#475569;color:#fff}
+.form-box{background:#1e293b;padding:16px;border-radius:12px;display:none;margin-bottom:20px}
+.card{background:#1e293b;padding:16px;border-radius:12px;margin-bottom:16px;border:1px solid #334155}
+.card-top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px}
+.del{background:#ef4444;color:#fff;width:auto;padding:6px 12px;font-size:0.85rem;margin:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.item{background:#0f172a;padding:8px;border-radius:8px;font-size:0.9rem}
+.lbl{color:#94a3b8;font-size:0.75rem;display:block}
+.note{background:#0f172a;padding:10px;border-radius:8px;border-left:3px solid #0ea5e9;font-size:0.9rem}
+img{width:100%;border-radius:8px;margin-bottom:10px}
+</style>
 </head>
 <body>
+<h1>🎣 Ribolovni Dnevnik</h1>
+<input type="text" id="search" placeholder="🔍 Pretraži kartice...">
+<button class="btn-add" onclick="openForm()">+ Novi izlazak u ribolov</button>
 
-    <header>
-        <h1>🎣 Ribolovni Dnevnik Pro</h1>
-    </header>
+<div class="form-box" id="formBox">
+<button type="button" class="btn-gps" onclick="getGPS()">📍 Dohvati vrijeme i vjetar (GPS)</button>
+<label>📅 Datum izlaska</label><input type="date" id="date">
+<label>🌤️ Vrijeme</label><input type="text" id="weather" placeholder="npr. Vedro, 18°C">
+<label>💨 Vjetar</label><input type="text" id="wind" placeholder="npr. Bura, 10 čv">
+<label>🌕 Mjesec (osvjetljenje)</label><input type="text" id="moonL" placeholder="npr. 85% Rastući">
+<label>🌓 Izlazak / Zalazak mjeseca</label><input type="text" id="moonT" placeholder="npr. 19:30 / 07:15">
+<label>🌊 Plima i oseka</label><input type="text" id="tide" placeholder="npr. Plima u 14:20">
+<label>🐟 Vrijeme dobrog lova</label><input type="text" id="bite" placeholder="npr. 06:00 - 08:30">
+<label>📸 Fotografija ulova</label><input type="file" id="photo" accept="image/*" onchange="loadImg(event)">
+<label>📝 Bilješke</label><textarea id="notes" rows="3" placeholder="Ulov, ješka, dubina..."></textarea>
+<button class="btn-save" onclick="saveTrip()">Spremi karticu</button>
+<button class="btn-cancel" onclick="closeForm()">Odustani</button>
+</div>
 
-    <input type="text" class="search-bar" id="searchInput" placeholder="🔍 Pretraži po datumu, vjetru, bilješkama...">
+<div id="list"></div>
 
-    <button class="btn-primary" id="btnShowForm">+ Novi izlazak u ribolov</button>
+<script>
+let trips = JSON.parse(localStorage.getItem('rib_trips') || '[]');
+let imgData = '';
+document.getElementById('date').valueAsDate = new Date();
 
-    <!-- Forma za unos -->
-    <div class="form-container" id="formContainer">
-        <button type="button" class="btn-gps" id="btnFetchGPS">📍 Dohvati trenutno vrijeme, vjetar i mjesec (GPS)</button>
+function openForm() { document.getElementById('formBox').style.display = 'block'; }
+function closeForm() { document.getElementById('formBox').style.display = 'none'; }
 
-        <div class="form-group">
-            <label>📅 Datum izlaska</label>
-            <input type="date" id="date" required>
-        </div>
+function loadImg(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = function(ev) {
+    const img = new Image();
+    img.onload = function() {
+      const c = document.createElement('canvas');
+      const s = 600 / img.width;
+      c.width = 600; c.height = img.height * s;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      imgData = c.toDataURL('image/jpeg', 0.7);
+    };
+    img.src = ev.target.result;
+  };
+  r.readAsDataURL(file);
+}
 
-        <div class="row">
-            <div class="form-group">
-                <label>🌤️ Vrijeme</label>
-                <input type="text" id="weather" placeholder="npr. Vedro, 18°C">
-            </div>
-            <div class="form-group">
-                <label>💨 Vjetar</label>
-                <input type="text" id="wind" placeholder="npr. Bura, 10 čv">
-            </div>
-        </div>
+function getGPS() {
+  if (!navigator.geolocation) return alert('GPS nije podržan');
+  navigator.geolocation.getCurrentPosition(async p => {
+    try {
+      const res = await fetch(`https://open-meteo.com{p.coords.latitude}&longitude=${p.coords.longitude}&current=temperature_2m,wind_speed_10m,wind_direction_10m&wind_speed_unit=kn`);
+      const d = await res.json();
+      const dirs = ['S','SI (Bura)','I','JI (Jugo)','J','JZ','Z','SZ (Maestral)'];
+      const dir = dirs[Math.round(d.current.wind_direction_10m / 45) % 8];
+      document.getElementById('weather').value = Math.round(d.current.temperature_2m) + '°C';
+      document.getElementById('wind').value = dir + ', ' + Math.round(d.current.wind_speed_10m) + ' čv';
+    } catch(e) { alert('Nema interneta za prognozu'); }
+  }, () => alert('Uključi GPS na mobitelu'));
+}
 
-        <div class="row">
-            <div class="form-group">
-                <label>🌕 Osvjetljenje mjeseca</label>
-                <input type="text" id="moonLight" placeholder="npr. 85% (Rastući)">
-            </div>
-            <div class="form-group">
-                <label>🌓 Izlazak / Zalazak mjeseca</label>
-                <input type="text" id="moonTime" placeholder="npr. 19:30 / 07:15">
-            </div>
-        </div>
+function saveTrip() {
+  const t = {
+    date: document.getElementById('date').value,
+    weather: document.getElementById('weather').value,
+    wind: document.getElementById('wind').value,
+    moonL: document.getElementById('moonL').value,
+    moonT: document.getElementById('moonT').value,
+    tide: document.getElementById('tide').value,
+    bite: document.getElementById('bite').value,
+    notes: document.getElementById('notes').value,
+    photo: imgData
+  };
+  trips.unshift(t);
+  localStorage.setItem('rib_trips', JSON.stringify(trips));
+  imgData = '';
+  document.querySelectorAll('#formBox input, #formBox textarea').forEach(el => { if(el.type !== 'date') el.value = ''; });
+  closeForm();
+  render();
+}
 
-        <div class="row">
-            <div class="form-group">
-                <label>🌊 Plima i oseka</label>
-                <input type="text" id="tide" placeholder="npr. Plima u 14:20">
-            </div>
-            <div class="form-group">
-                <label>🐟 Vrijeme dobrog lova</label>
-                <input type="text" id="biteTime" placeholder="npr. 06:00 - 08:30">
-            </div>
-        </div>
+function delTrip(i) {
+  if (confirm('Obrisati karticu?')) {
+    trips.splice(i, 1);
+    localStorage.setItem('rib_trips', JSON.stringify(trips));
+    render();
+  }
+}
 
-        <div class="form-group">
-            <label>📸 Fotografija ulova (opcionalno)</label>
-            <input type="file" id="photoInput" accept="image/*">
-        </div>
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+  trips.forEach((t, i) => {
+    const txt = (t.date + t.weather + t.wind + t.notes).toLowerCase();
+    if (!txt.includes(q)) return;
+    list.innerHTML += `<div class="card">
+      <div class="card-top"><b>📅 ${t.date}</b><button class="del" onclick="delTrip(${i})">Obriši</button></div>
+      ${t.photo ? `<img src="${t.photo}">` : ''}
+      <div class="grid">
+        <div class="item"><span class="lbl">🌤️ Vrijeme</span>${t.weather || '-'}</div>
+        <div class="item"><span class="lbl">💨 Vjetar</span>${t.wind || '-'}</div>
+        <div class="item"><span class="lbl">🌕 Mjesec</span>${t.moonL || '-'}</div>
+        <div class="item"><span class="lbl">🌓 Izl/Zal mjeseca</span>${t.moonT || '-'}</div>
+        <div class="item"><span class="lbl">🌊 Plima/Oseka</span>${t.tide || '-'}</div>
+        <div class="item"><span class="lbl">🐟 Dobro grize</span>${t.bite || '-'}</div>
+      </div>
+      ${t.notes ? `<div class="note">📝 ${t.notes}</div>` : ''}
+    </div>`;
+  });
+}
 
-        <div class="form-group">
-            <label>📝 Bilješke (ulov, ješka, pozicija...)</label>
-            <textarea id="notes" placeholder="Upiši detalje ulova, dubinu, tehniku..."></textarea>
-        </div>
-
-        <div class="form-actions">
-            <button class="btn-cancel" id="btnCancel">Odustani</button>
-            <button class="btn-save" id="btnSave">Spremi karticu</button>
-        </div>
-    </div>
-
-    <!-- Lista kartica -->
-    <div class="cards-list" id="cardsList"></div>
-
-    <!-- Sigurnosna kopija (Backup) -->
-    <div class="backup-section">
-        <div class="backup-title">Sigurnosna kopija podataka (za Google Disk)</div>
-        <div class="backup-actions">
-            <button class="btn-backup" id="btnExport">💾 Spremi kopiju</button>
+document.getElementById('search').addEventListener('input', render);
+render();
+</script>
+</body>
+</html>
