@@ -205,3 +205,123 @@ function saveTrip() {
   const t = {
     date: document.getElementById('date').value,
     place: document.getElementById('place').value,
+    weather: document.getElementById('weather').value,
+    wind: document.getElementById('wind').value,
+    seaTemp: document.getElementById('seaTemp').value,
+    daysFull: document.getElementById('daysFull').value,
+    moonL: document.getElementById('moonL').value,
+    moonT: document.getElementById('moonT').value,
+    tideType: document.getElementById('tideType').value,
+    timeOfDay: document.getElementById('timeOfDay').value,
+    tide: document.getElementById('tide').value,
+    bite: document.getElementById('bite').value,
+    catchText: document.getElementById('catchText').value,
+    successRate: parseInt(document.getElementById('successRate').value || '0'),
+    notes: document.getElementById('notes').value,
+    photo: imgData
+  };
+  trips.unshift(t);
+  localStorage.setItem('rib_trips', JSON.stringify(trips));
+  imgData = '';
+  document.querySelectorAll('#formBox input, #formBox textarea').forEach(el => { if(el.type !== 'date') el.value = ''; });
+  closeForm();
+  render();
+}
+
+function delTrip(i) {
+  if (confirm('Obrisati karticu?')) {
+    trips.splice(i, 1);
+    localStorage.setItem('rib_trips', JSON.stringify(trips));
+    render();
+  }
+}
+
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+  trips.forEach((t, i) => {
+    const txt = (t.date + (t.place||'') + t.weather + t.wind + (t.catchText||'') + t.notes).toLowerCase();
+    if (!txt.includes(q)) return;
+    list.innerHTML += '<div class="card">' +
+      '<div class="card-top"><div><b>📅 ' + t.date + '</b>' + (t.place ? ' <span style="color:#0ea5e9">• 📍 ' + t.place + '</span>' : '') + '</div>' +
+      '<button class="del" onclick="delTrip(' + i + ')">Obriši</button></div>' +
+      (t.photo ? '<img src="' + t.photo + '">' : '') +
+      (t.catchText ? '<div class="catch-box">🎣 <b>Ulov:</b> ' + t.catchText + '</div>' : '') +
+      '<div class="grid">' +
+        '<div class="item"><span class="lbl">🌤️ Vrijeme</span>' + (t.weather || '-') + '</div>' +
+        '<div class="item"><span class="lbl">💨 Vjetar</span>' + (t.wind || '-') + '</div>' +
+        '<div class="item"><span class="lbl">🌡️ Temp. mora</span>' + (t.seaTemp || '-') + '</div>' +
+        '<div class="item"><span class="lbl">🌕 Do punog mj.</span>' + (t.daysFull || '-') + '</div>' +
+        '<div class="item"><span class="lbl">🌓 Mjesec</span>' + (t.moonL || '-') + '</div>' +
+        '<div class="item"><span class="lbl">⏰ Izl/Zal mjeseca</span>' + (t.moonT || '-') + '</div>' +
+        '<div class="item"><span class="lbl">🌊 Plima/Oseka</span>' + (t.tideType || t.tide || '-') + '</div>' +
+        '<div class="item"><span class="lbl">🕒 Doba dana / Lov</span>' + (t.timeOfDay || '') + (t.bite ? ' (' + t.bite + ')' : '') + '</div>' +
+      '</div>' +
+      (t.notes ? '<div class="note">📝 ' + t.notes + '</div>' : '') +
+    '</div>';
+  });
+}
+
+function renderStats() {
+  const box = document.getElementById('statsContent');
+  if (trips.length === 0) {
+    box.innerHTML = '<div class="stat-card" style="text-align:center;color:#94a3b8">Još nema unesenih izlazaka za izračun statistike.</div>';
+    return;
+  }
+
+  const totalTrips = trips.length;
+  const successfulTrips = trips.filter(t => (t.successRate > 0) || (t.catchText && t.catchText.trim() !== '')).length;
+  const winPct = Math.round((successfulTrips / totalTrips) * 100);
+
+  function getTopStats(extractor) {
+    const map = {};
+    trips.forEach(t => {
+      const key = extractor(t);
+      if (!key) return;
+      if (!map[key]) map[key] = { count: 0, score: 0, wins: 0 };
+      const pts = t.successRate !== undefined ? t.successRate : (t.catchText ? 2 : 0);
+      map[key].count++;
+      map[key].score += pts;
+      if (pts > 0) map[key].wins++;
+    });
+    return Object.entries(map).sort((a, b) => b.at(1).score - a.at(1).score);
+  }
+
+  const months = new Array('Siječanj','Veljača','Ožujak','Travanj','Svibanj','Lipanj','Srpanj','Kolovoz','Rujan','Listopad','Studeni','Prosinac');
+  const bySeason = getTopStats(t => t.date ? months.at(new Date(t.date).getMonth()) : null);
+  const byTimeOfDay = getTopStats(t => t.timeOfDay || (t.bite ? t.bite : null));
+  const byTide = getTopStats(t => t.tideType || t.tide || null);
+  const byWeather = getTopStats(t => t.weather ? t.weather.split(',').at(0).trim() : null);
+  const byWind = getTopStats(t => t.wind ? t.wind.split(',').at(0).trim() : null);
+  const byPlace = getTopStats(t => t.place ? t.place.trim() : null);
+
+  function buildCard(title, data) {
+    if (data.length === 0) return '';
+    let rows = data.slice(0, 4).map(pair => {
+      const name = pair.at(0);
+      const st = pair.at(1);
+      const rate = Math.round((st.wins / st.count) * 100);
+      return '<div class="stat-row"><span>' + name + ' <small style="color:#94a3b8">(' + st.count + ' izl.)</small></span><span class="stat-val">' + rate + '% uspješno</span></div>';
+    }).join('');
+    return '<div class="stat-card"><div class="stat-title">' + title + '</div>' + rows + '</div>';
+  }
+
+  box.innerHTML =
+    '<div class="summary-grid">' +
+      '<div class="sum-box"><span class="sum-num">' + totalTrips + '</span>Ukupno izlazaka</div>' +
+      '<div class="sum-box"><span class="sum-num">' + winPct + '%</span>Uspješnih izlazaka</div>' +
+    '</div>' +
+    buildCard('📅 Najbolje doba godine (Mjeseci)', bySeason) +
+    buildCard('🕒 Najbolje doba dana', byTimeOfDay) +
+    buildCard('🌊 Plima ili oseka', byTide) +
+    buildCard('📍 Najbolja mjesta', byPlace) +
+    buildCard('🌤️ Najbolje vrijeme', byWeather) +
+    buildCard('💨 Najbolji vjetar', byWind);
+}
+
+document.getElementById('search').addEventListener('input', render);
+render();
+</script>
+</body>
+</html>
