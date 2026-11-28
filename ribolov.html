@@ -157,8 +157,8 @@ function calcMoon() {
   if (diff < -0.5) diff += 29.53;
   const daysRounded = Math.round(diff);
 
-  document.getElementById('daysFull').value = daysRounded === 0 ? 'Danas je pun mjesec!' : (daysRounded > 0 ? `Još ${daysRounded} dana` : `Prošao prije ${Math.abs(daysRounded)} d.`);
-  document.getElementById('moonL').value = `${illum}% (${ageDays < 14.76 ? 'Rastući' : 'Padajući'})`;
+  document.getElementById('daysFull').value = daysRounded === 0 ? 'Danas je pun mjesec!' : (daysRounded > 0 ? 'Još ' + daysRounded + ' dana' : 'Prošao prije ' + Math.abs(daysRounded) + ' d.');
+  document.getElementById('moonL').value = illum + '% (' + (ageDays < 14.76 ? 'Rastući' : 'Padajući') + ')';
 }
 
 function openForm() { 
@@ -168,7 +168,7 @@ function openForm() {
 function closeForm() { document.getElementById('formBox').style.display = 'none'; }
 
 function loadImg(e) {
-  const file = e.target.files[0];
+  const file = e.target.files.item(0);
   if (!file) return;
   const r = new FileReader();
   r.onload = function(ev) {
@@ -189,14 +189,14 @@ function getGPS() {
   if (!navigator.geolocation) return alert('GPS nije podržan');
   navigator.geolocation.getCurrentPosition(async p => {
     try {
-      const res = await fetch(`https://open-meteo.com{p.coords.latitude}&longitude=${p.coords.longitude}&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m&wind_speed_unit=kn`);
+      const res = await fetch('https://open-meteo.com' + p.coords.latitude + '&longitude=' + p.coords.longitude + '&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m&wind_speed_unit=kn');
       const d = await res.json();
-      const dirs = ['S (Tramontana)','SI (Bura)','I (Levanat)','JI (Jugo)','J (Oštro)','JZ (Lebić)','Z (Pulenat)','SZ (Maestral)'];
-      const dir = dirs[Math.round(d.current.wind_direction_10m / 45) % 8];
-      const wCodes = {0:'Vedro',1:'Pretežno vedro',2:'Djelomično oblačno',3:'Oblačno',45:'Magla',61:'Kiša',80:'Pljuskovi'};
-      const wDesc = wCodes[d.current.weather_code] || 'Promjenjivo';
-      document.getElementById('weather').value = `${wDesc}, ${Math.round(d.current.temperature_2m)}°C`;
-      document.getElementById('wind').value = `${dir}, ${Math.round(d.current.wind_speed_10m)} čv`;
+      const dirs = new Array('S (Tramontana)','SI (Bura)','I (Levanat)','JI (Jugo)','J (Oštro)','JZ (Lebić)','Z (Pulenat)','SZ (Maestral)');
+      const dir = dirs.at(Math.round(d.current.wind_direction_10m / 45) % 8);
+      const wCodes = {'0':'Vedro','1':'Pretežno vedro','2':'Djelomično oblačno','3':'Oblačno','45':'Magla','61':'Kiša','80':'Pljuskovi'};
+      const wDesc = wCodes[String(d.current.weather_code)] || 'Promjenjivo';
+      document.getElementById('weather').value = wDesc + ', ' + Math.round(d.current.temperature_2m) + '°C';
+      document.getElementById('wind').value = dir + ', ' + Math.round(d.current.wind_speed_10m) + ' čv';
     } catch(e) { alert('Nema interneta za prognozu'); }
   }, () => alert('Uključi GPS na mobitelu'));
 }
@@ -205,5 +205,3 @@ function saveTrip() {
   const t = {
     date: document.getElementById('date').value,
     place: document.getElementById('place').value,
-    weather: document.getElementById('weather').value,
-    wind: document.getElementById('wind').value,
