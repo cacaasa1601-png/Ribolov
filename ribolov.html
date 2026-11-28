@@ -29,7 +29,6 @@ img{width:100%;border-radius:8px;margin-bottom:10px}
 .row{display:flex;gap:8px}
 .row div{flex:1}
 label{font-size:0.85rem;color:#cbd5e1}
-/* Statistika */
 .stat-card{background:#1e293b;padding:16px;border-radius:12px;margin-bottom:14px;border:1px solid #334155}
 .stat-title{color:#0ea5e9;font-weight:bold;font-size:1.05rem;margin-bottom:10px;border-bottom:1px solid #334155;padding-bottom:6px}
 .stat-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #334155;font-size:0.95rem}
@@ -49,7 +48,6 @@ label{font-size:0.85rem;color:#cbd5e1}
   <button class="tab-btn" id="tabStats" onclick="switchTab('stats')">📊 Statistika</button>
 </div>
 
-<!-- POGLED 1: DNEVNIK -->
 <div id="viewDiary">
   <input type="text" id="search" placeholder="🔍 Pretraži mjesto, ulov, vjetar, bilješke...">
   <button class="btn-add" onclick="openForm()">+ Novi izlazak u ribolov</button>
@@ -128,7 +126,6 @@ label{font-size:0.85rem;color:#cbd5e1}
   <div id="list"></div>
 </div>
 
-<!-- POGLED 2: STATISTIKA -->
 <div id="viewStats" style="display:none">
   <div id="statsContent"></div>
 </div>
@@ -156,7 +153,6 @@ function calcMoon() {
   const ageDays = phase / (24 * 3600);
   const illum = Math.round((1 - Math.cos((phase / lp) * 2 * Math.PI)) / 2 * 100);
   
-  // Pun mjesec je oko 14.76 dana ciklusa (29.53 / 2)
   let diff = 14.765 - ageDays;
   if (diff < -0.5) diff += 29.53;
   const daysRounded = Math.round(diff);
@@ -172,7 +168,7 @@ function openForm() {
 function closeForm() { document.getElementById('formBox').style.display = 'none'; }
 
 function loadImg(e) {
-  const file = e.target.files;
+  const file = e.target.files[0];
   if (!file) return;
   const r = new FileReader();
   r.onload = function(ev) {
@@ -208,3 +204,6 @@ function getGPS() {
 function saveTrip() {
   const t = {
     date: document.getElementById('date').value,
+    place: document.getElementById('place').value,
+    weather: document.getElementById('weather').value,
+    wind: document.getElementById('wind').value,
