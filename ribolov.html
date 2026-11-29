@@ -18,8 +18,10 @@ button{width:100%;padding:14px;border:none;border-radius:10px;font-weight:bold;f
 .btn-cancel{background:#475569;color:#fff}
 .form-box{background:#1e293b;padding:16px;border-radius:12px;display:none;margin-bottom:20px;border:1px solid #334155}
 .card{background:#1e293b;padding:16px;border-radius:12px;margin-bottom:16px;border:1px solid #334155}
-.card-top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px}
-.del{background:#ef4444;color:#fff;width:auto;padding:6px 12px;font-size:0.85rem;margin:0}
+.card-top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px;gap:6px}
+.card-btns{display:flex;gap:6px}
+.edit-btn{background:#0284c7;color:#fff;width:auto;padding:6px 10px;font-size:0.85rem;margin:0}
+.del{background:#ef4444;color:#fff;width:auto;padding:6px 10px;font-size:0.85rem;margin:0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .item{background:#0f172a;padding:8px;border-radius:8px;font-size:0.9rem}
 .lbl{color:#94a3b8;font-size:0.75rem;display:block;margin-bottom:2px}
@@ -53,7 +55,8 @@ label{font-size:0.85rem;color:#cbd5e1}
   <button class="btn-add" onclick="openForm()">+ Novi izlazak u ribolov</button>
 
   <div class="form-box" id="formBox">
-    <button type="button" class="btn-gps" onclick="getGPS()">📍 Dohvati vrijeme i vjetar (GPS)</button>
+    <h3 id="formTitle" style="margin-top:0;color:#0ea5e9">Novi izlazak</h3>
+    <button type="button" class="btn-gps" id="gpsBtn" onclick="getGPS()">📍 Povuci sve podatke s interneta (GPS)</button>
     
     <div class="row">
       <div><label>📅 Datum</label><input type="date" id="date" onchange="calcMoon()"></div>
@@ -61,18 +64,18 @@ label{font-size:0.85rem;color:#cbd5e1}
     </div>
 
     <div class="row">
-      <div><label>🌤️ Vrijeme</label><input type="text" id="weather" placeholder="npr. Vedro, 18°C"></div>
+      <div><label>🌤️ Vrijeme i tlak</label><input type="text" id="weather" placeholder="npr. Vedro, 18°C, 1015 hPa"></div>
       <div><label>💨 Vjetar</label><input type="text" id="wind" placeholder="npr. Bura, 10 čv"></div>
     </div>
 
     <div class="row">
-      <div><label>🌡️ Temp. mora</label><input type="text" id="seaTemp" placeholder="npr. 16°C"></div>
+      <div><label>🌡️ Temp. mora</label><input type="text" id="seaTemp" placeholder="npr. 16.5°C"></div>
       <div><label>🌕 Dani do punog mj.</label><input type="text" id="daysFull" placeholder="Auto izračun"></div>
     </div>
 
     <div class="row">
       <div><label>🌕 Osvjetljenje mj.</label><input type="text" id="moonL" placeholder="npr. 85% Rastući"></div>
-      <div><label>🌓 Izl/Zal mjeseca</label><input type="text" id="moonT" placeholder="npr. 19:30 / 07:15"></div>
+      <div><label>☀️ Izl/Zal sunca i mj.</label><input type="text" id="moonT" placeholder="npr. 06:45 / 19:20"></div>
     </div>
 
     <div class="row">
@@ -116,7 +119,7 @@ label{font-size:0.85rem;color:#cbd5e1}
       </div>
     </div>
 
-    <label>📸 Fotografija ulova</label><input type="file" id="photo" accept="image/*" onchange="loadImg(event)">
+    <label>📸 Fotografija ulova (ostavi prazno za zadržati staru)</label><input type="file" id="photo" accept="image/*" onchange="loadImg(event)">
     <label>📝 Bilješke</label><textarea id="notes" rows="3" placeholder="Ješka, dubina, predvez, zapažanja..."></textarea>
     
     <button class="btn-save" onclick="saveTrip()">Spremi karticu</button>
@@ -133,6 +136,7 @@ label{font-size:0.85rem;color:#cbd5e1}
 <script>
 let trips = JSON.parse(localStorage.getItem('rib_trips') || '[]');
 let imgData = '';
+let editIndex = -1;
 document.getElementById('date').valueAsDate = new Date();
 
 function switchTab(tab) {
@@ -161,50 +165,45 @@ function calcMoon() {
   document.getElementById('moonL').value = illum + '% (' + (ageDays < 14.76 ? 'Rastući' : 'Padajući') + ')';
 }
 
+function detectTimeOfDay() {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 9) return 'Zora / Jutro';
+  if (h >= 9 && h < 17) return 'Dan';
+  if (h >= 17 && h < 21) return 'Sumrak / Večer';
+  return 'Noć';
+}
+
 function openForm() { 
+  editIndex = -1;
+  imgData = '';
+  document.getElementById('formTitle').textContent = 'Novi izlazak';
+  document.querySelectorAll('#formBox input, #formBox textarea').forEach(el => { if(el.type !== 'date') el.value = ''; });
+  document.getElementById('date').valueAsDate = new Date();
+  document.getElementById('tideType').value = '';
+  document.getElementById('timeOfDay').value = detectTimeOfDay();
+  document.getElementById('successRate').value = '2';
   document.getElementById('formBox').style.display = 'block'; 
   calcMoon();
-}
-function closeForm() { document.getElementById('formBox').style.display = 'none'; }
-
-function loadImg(e) {
-  const file = e.target.files.item(0);
-  if (!file) return;
-  const r = new FileReader();
-  r.onload = function(ev) {
-    const img = new Image();
-    img.onload = function() {
-      const c = document.createElement('canvas');
-      const s = 600 / img.width;
-      c.width = 600; c.height = img.height * s;
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      imgData = c.toDataURL('image/jpeg', 0.7);
-    };
-    img.src = ev.target.result;
-  };
-  r.readAsDataURL(file);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function getGPS() {
-  if (!navigator.geolocation) return alert('GPS nije podržan');
-  navigator.geolocation.getCurrentPosition(async p => {
-    try {
-      const res = await fetch('https://open-meteo.com' + p.coords.latitude + '&longitude=' + p.coords.longitude + '&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m&wind_speed_unit=kn');
-      const d = await res.json();
-      const dirs = new Array('S (Tramontana)','SI (Bura)','I (Levanat)','JI (Jugo)','J (Oštro)','JZ (Lebić)','Z (Pulenat)','SZ (Maestral)');
-      const dir = dirs.at(Math.round(d.current.wind_direction_10m / 45) % 8);
-      const wCodes = {'0':'Vedro','1':'Pretežno vedro','2':'Djelomično oblačno','3':'Oblačno','45':'Magla','61':'Kiša','80':'Pljuskovi'};
-      const wDesc = wCodes[String(d.current.weather_code)] || 'Promjenjivo';
-      document.getElementById('weather').value = wDesc + ', ' + Math.round(d.current.temperature_2m) + '°C';
-      document.getElementById('wind').value = dir + ', ' + Math.round(d.current.wind_speed_10m) + ' čv';
-    } catch(e) { alert('Nema interneta za prognozu'); }
-  }, () => alert('Uključi GPS na mobitelu'));
-}
-
-function saveTrip() {
-  const t = {
-    date: document.getElementById('date').value,
-    place: document.getElementById('place').value,
+function editTrip(i) {
+  const t = trips.at(i);
+  if (!t) return;
+  editIndex = i;
+  imgData = t.photo || '';
+  document.getElementById('formTitle').textContent = 'Uređivanje kartice (' + t.date + ')';
+  document.getElementById('date').value = t.date || '';
+  document.getElementById('place').value = t.place || '';
+  document.getElementById('weather').value = t.weather || '';
+  document.getElementById('wind').value = t.wind || '';
+  document.getElementById('seaTemp').value = t.seaTemp || '';
+  document.getElementById('daysFull').value = t.daysFull || '';
+  document.getElementById('moonL').value = t.moonL || '';
+  document.getElementById('moonT').value = t.moonT || '';
+  document.getElementById('tideType').value = t.tideType || '';
+  document.getElementById('timeOfDay').value = t.timeOfDay || '';
+  document.getElementById('tide').value = t.tide || '';
     weather: document.getElementById('weather').value,
     wind: document.getElementById('wind').value,
     seaTemp: document.getElementById('seaTemp').value,
@@ -220,9 +219,18 @@ function saveTrip() {
     notes: document.getElementById('notes').value,
     photo: imgData
   };
-  trips.unshift(t);
+
+  if (editIndex >= 0) {
+    trips.splice(editIndex, 1, t);
+  } else {
+    trips.unshift(t);
+  }
+
+  trips.sort((a, b) => new Date(b.date || '1970-01-01') - new Date(a.date || '1970-01-01'));
   localStorage.setItem('rib_trips', JSON.stringify(trips));
+  
   imgData = '';
+  editIndex = -1;
   document.querySelectorAll('#formBox input, #formBox textarea').forEach(el => { if(el.type !== 'date') el.value = ''; });
   closeForm();
   render();
@@ -237,24 +245,31 @@ function delTrip(i) {
 }
 
 function render() {
+  trips.sort((a, b) => new Date(b.date || '1970-01-01') - new Date(a.date || '1970-01-01'));
   const q = document.getElementById('search').value.toLowerCase();
   const list = document.getElementById('list');
   list.innerHTML = '';
+  
   trips.forEach((t, i) => {
     const txt = (t.date + (t.place||'') + t.weather + t.wind + (t.catchText||'') + t.notes).toLowerCase();
     if (!txt.includes(q)) return;
     list.innerHTML += '<div class="card">' +
-      '<div class="card-top"><div><b>📅 ' + t.date + '</b>' + (t.place ? ' <span style="color:#0ea5e9">• 📍 ' + t.place + '</span>' : '') + '</div>' +
-      '<button class="del" onclick="delTrip(' + i + ')">Obriši</button></div>' +
+      '<div class="card-top">' +
+        '<div><b>📅 ' + t.date + '</b>' + (t.place ? ' <span style="color:#0ea5e9">• 📍 ' + t.place + '</span>' : '') + '</div>' +
+        '<div class="card-btns">' +
+          '<button class="edit-btn" onclick="editTrip(' + i + ')">✏️ Uredi</button>' +
+          '<button class="del" onclick="delTrip(' + i + ')">Obriši</button>' +
+        '</div>' +
+      '</div>' +
       (t.photo ? '<img src="' + t.photo + '">' : '') +
       (t.catchText ? '<div class="catch-box">🎣 <b>Ulov:</b> ' + t.catchText + '</div>' : '') +
       '<div class="grid">' +
-        '<div class="item"><span class="lbl">🌤️ Vrijeme</span>' + (t.weather || '-') + '</div>' +
+        '<div class="item"><span class="lbl">🌤️ Vrijeme i tlak</span>' + (t.weather || '-') + '</div>' +
         '<div class="item"><span class="lbl">💨 Vjetar</span>' + (t.wind || '-') + '</div>' +
         '<div class="item"><span class="lbl">🌡️ Temp. mora</span>' + (t.seaTemp || '-') + '</div>' +
         '<div class="item"><span class="lbl">🌕 Do punog mj.</span>' + (t.daysFull || '-') + '</div>' +
         '<div class="item"><span class="lbl">🌓 Mjesec</span>' + (t.moonL || '-') + '</div>' +
-        '<div class="item"><span class="lbl">⏰ Izl/Zal mjeseca</span>' + (t.moonT || '-') + '</div>' +
+        '<div class="item"><span class="lbl">☀️ Sunce / Mjesec</span>' + (t.moonT || '-') + '</div>' +
         '<div class="item"><span class="lbl">🌊 Plima/Oseka</span>' + (t.tideType || t.tide || '-') + '</div>' +
         '<div class="item"><span class="lbl">🕒 Doba dana / Lov</span>' + (t.timeOfDay || '') + (t.bite ? ' (' + t.bite + ')' : '') + '</div>' +
       '</div>' +
