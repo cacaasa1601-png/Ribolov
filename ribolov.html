@@ -204,6 +204,90 @@ function editTrip(i) {
   document.getElementById('tideType').value = t.tideType || '';
   document.getElementById('timeOfDay').value = t.timeOfDay || '';
   document.getElementById('tide').value = t.tide || '';
+    document.getElementById('bite').value = t.bite || '';
+  document.getElementById('catchText').value = t.catchText || '';
+  document.getElementById('successRate').value = t.successRate !== undefined ? String(t.successRate) : '2';
+  document.getElementById('notes').value = t.notes || '';
+  document.getElementById('formBox').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function closeForm() { 
+  editIndex = -1;
+  document.getElementById('formBox').style.display = 'none'; 
+}
+
+function loadImg(e) {
+  const file = e.target.files.item(0);
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = function(ev) {
+    const img = new Image();
+    img.onload = function() {
+      const c = document.createElement('canvas');
+      const s = 600 / img.width;
+      c.width = 600; c.height = img.height * s;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      imgData = c.toDataURL('image/jpeg', 0.7);
+    };
+    img.src = ev.target.result;
+  };
+  r.readAsDataURL(file);
+}
+
+function getGPS() {
+  if (!navigator.geolocation) return alert('GPS nije podržan');
+  const btn = document.getElementById('gpsBtn');
+  btn.textContent = '⏳ Povlačim vrijeme, more, tlak i sunce...';
+  
+  navigator.geolocation.getCurrentPosition(async p => {
+    const lat = p.coords.latitude;
+    const lon = p.coords.longitude;
+    try {
+      const wRes = await fetch('https://open-meteo.com' + lat + '&longitude=' + lon + '&current=temperature_2m,pressure_msl,weather_code,wind_speed_10m,wind_direction_10m&daily=sunrise,sunset&timezone=auto&wind_speed_unit=kn');
+      const d = await wRes.json();
+      
+      const dirs = new Array('S (Tramontana)','SI (Bura)','I (Levanat)','JI (Jugo)','J (Oštro)','JZ (Lebić)','Z (Pulenat)','SZ (Maestral)');
+      const dir = dirs.at(Math.round(d.current.wind_direction_10m / 45) % 8);
+      const wCodes = {'0':'Vedro','1':'Pretežno vedro','2':'Djelomično oblačno','3':'Oblačno','45':'Magla','61':'Kiša','80':'Pljuskovi','95':'Grmljavina'};
+      const wDesc = wCodes[String(d.current.weather_code)] || 'Promjenjivo';
+      const press = d.current.pressure_msl ? ', ' + Math.round(d.current.pressure_msl) + ' hPa' : '';
+      
+      document.getElementById('weather').value = wDesc + ', ' + Math.round(d.current.temperature_2m) + '°C' + press;
+      document.getElementById('wind').value = dir + ', ' + Math.round(d.current.wind_speed_10m) + ' čv';
+
+      if (d.daily && d.daily.sunrise && d.daily.sunset) {
+        const sr = String(d.daily.sunrise.at(0)).split('T').at(1);
+        const ss = String(d.daily.sunset.at(0)).split('T').at(1);
+        document.getElementById('moonT').value = '☀️ ' + sr + ' / ' + ss;
+      }
+
+      try {
+        const mRes = await fetch('https://open-meteo.com' + lat + '&longitude=' + lon + '&current=sea_surface_temperature,wave_height');
+        const mData = await mRes.json();
+        if (mData.current && mData.current.sea_surface_temperature !== null) {
+          const wave = mData.current.wave_height ? ' (val ' + mData.current.wave_height + 'm)' : '';
+          document.getElementById('seaTemp').value = mData.current.sea_surface_temperature.toFixed(1) + '°C' + wave;
+        }
+      } catch(me) {}
+
+      calcMoon();
+      btn.textContent = '✅ Svi podaci učitani!';
+      setTimeout(() => { btn.textContent = '📍 Povuci sve podatke s interneta (GPS)'; }, 2500);
+    } catch(e) { 
+      alert('Nema interneta za prognozu'); 
+      btn.textContent = '📍 Povuci sve podatke s interneta (GPS)';
+    }
+  }, () => {
+    alert('Uključi GPS na mobitelu');
+    btn.textContent = '📍 Povuci sve podatke s interneta (GPS)';
+  });
+}
+
+function saveTrip() {
+  const t = {
+    date: document.getElementById('date').value,
+    place: document.getElementById('place').value,
     weather: document.getElementById('weather').value,
     wind: document.getElementById('wind').value,
     seaTemp: document.getElementById('seaTemp').value,
