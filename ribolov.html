@@ -175,3 +175,171 @@ draw();
 </script>
 </body>
 </html>
+<script>
+let trips = JSON.parse(localStorage.getItem('rib_trips') || '[]');
+let lures = JSON.parse(localStorage.getItem('rib_lures') || '[]');
+let img = '', lImg = '', ed = -1, lEd = -1;
+const el = id => document.getElementById(id);
+el('d').valueAsDate = new Date();
+
+function showTab(n) {
+  el('v1').style.display = n === 1 ? 'block' : 'none';
+  el('v2').style.display = n === 2 ? 'block' : 'none';
+  el('v3').style.display = n === 3 ? 'block' : 'none';
+  el('t1').className = n === 1 ? 'tab act' : 'tab';
+  el('t2').className = n === 2 ? 'tab act' : 'tab';
+  el('t3').className = n === 3 ? 'tab act' : 'tab';
+  if (n === 2) drawLures();
+  if (n === 3) stats();
+}
+
+function moon() {
+  if (!el('d').value) return;
+  const age = (((new Date(el('d').value + 'T12:00:00') - new Date(1970,0,7,20,35)) / 1000) % 2551443) / 86400;
+  const ill = Math.round((1 - Math.cos((age / 29.53) * 2 * Math.PI)) * 50);
+  let diff = Math.round(14.76 - age); if (diff < 0) diff += 30;
+  el('df').value = diff === 0 ? 'Pun mjesec!' : 'Još ' + diff + ' dana';
+  el('ml').value = ill + '% (' + (age < 14.76 ? 'Rastući' : 'Padajući') + ')';
+}
+
+function openF() {
+  ed = -1; img = '';
+  document.querySelectorAll('#fBox input,#fBox textarea').forEach(x => { if(x.type !== 'date') x.value = ''; });
+  el('d').valueAsDate = new Date();
+  const h = new Date().getHours();
+  el('td').value = h < 9 ? 'Zora / Jutro' : h < 17 ? 'Dan' : h < 21 ? 'Sumrak / Večer' : 'Noć';
+  el('fBox').style.display = 'block'; moon();
+}
+
+function editF(i) {
+  const t = trips.at(i); ed = i; img = t.photo || '';
+  el('d').value = t.date || ''; el('pl').value = t.place || ''; el('we').value = t.weather || '';
+  el('wi').value = t.wind || ''; el('st').value = t.seaTemp || ''; el('df').value = t.daysFull || '';
+  el('ml').value = t.moonL || ''; el('mt').value = t.moonT || ''; el('tt').value = t.tideType || t.tide || '';
+  el('tp').value = t.tidePeak || ''; el('td').value = t.timeOfDay || ''; el('bi').value = t.bite || '';
+  el('ca').value = t.catchText || ''; el('sr').value = t.successRate !== undefined ? t.successRate : 2;
+  el('no').value = t.notes || ''; el('fBox').style.display = 'block'; window.scrollTo(0,0);
+}
+
+function closeF() { ed = -1; el('fBox').style.display = 'none'; }
+
+function upImg(e, type) {
+  const f = e.target.files.item(0); if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement('canvas'), s = 500 / im.width;
+      c.width = 500; c.height = im.height * s;
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      const res = c.toDataURL('image/jpeg', 0.7);
+      if (type === 'trip') img = res; else lImg = res;
+    };
+    im.src = ev.target.result;
+  };
+  r.readAsDataURL(f);
+}
+
+async function getGPS() {
+  if (!navigator.geolocation) return alert('Nema GPS-a');
+  el('gBtn').textContent = '⏳ Dohvaćam...';
+  navigator.geolocation.getCurrentPosition(async p => {
+    const la = p.coords.latitude.toFixed(4), lo = p.coords.longitude.toFixed(4);
+    try {
+      const r = await fetch(''https://api.open-meteo.com/v1/forecast?latitude=' + la + '&longitude=' + lo + '&current_weather=true&hourly=surface_pressure&timezone=auto&windspeed_unit=kn'
+');
+      const d = await r.json(), cw = d.current_weather;
+      const dirs = new Array('S','SI (Bura)','I','JI (Jugo)','J','JZ','Z','SZ (Maestral)');
+      const pr = d.hourly ? ', ' + Math.round(d.hourly.surface_pressure.at(new Date().getHours())) + ' hPa' : '';
+      el('we').value = Math.round(cw.temperature) + '°C' + pr;
+      el('wi').value = dirs.at(Math.round(cw.winddirection / 45) % 8) + ', ' + Math.round(cw.windspeed) + ' čv';
+    } catch(e) {}
+    try {
+      const mr = await fetch(''https://marine-api.open-meteo.com/v1/marine?latitude=' + la + '&longitude=' + lo + '&hourly=sea_surface_temperature&timezone=auto'
+');
+      const md = await mr.json(), st = md.hourly.sea_surface_temperature.at(new Date().getHours());
+      if (st) el('st').value = Number(st).toFixed(1) + '°C';
+    } catch(e) {}
+    moon(); el('gBtn').textContent = '✅ Učitano!';
+    setTimeout(() => el('gBtn').textContent = '📍 Povuci podatke s interneta (GPS)', 2000);
+  }, () => { alert('Uključi lokaciju'); el('gBtn').textContent = '📍 Povuci podatke s interneta (GPS)'; });
+}
+
+function save() {
+  const t = { date:el('d').value, place:el('pl').value, weather:el('we').value, wind:el('wi').value, seaTemp:el('st').value, daysFull:el('df').value, moonL:el('ml').value, moonT:el('mt').value, tideType:el('tt').value, tidePeak:el('tp').value, timeOfDay:el('td').value, bite:el('bi').value, catchText:el('ca').value, successRate:Number(el('sr').value), notes:el('no').value, photo:img };
+  if (ed >= 0) trips.splice(ed, 1, t); else trips.unshift(t);
+  trips.sort((a,b) => new Date(b.date) - new Date(a.date));
+  localStorage.setItem('rib_trips', JSON.stringify(trips));
+  closeF(); draw();
+}
+
+function del(i) { if (confirm('Obrisati karticu?')) { trips.splice(i, 1); localStorage.setItem('rib_trips', JSON.stringify(trips)); draw(); } }
+
+function draw() {
+  trips.sort((a,b) => new Date(b.date) - new Date(a.date));
+  const q = el('q').value.toLowerCase();
+  el('list').innerHTML = trips.map((t, i) => {
+    if (!(t.date+(t.place||'')+t.weather+t.wind+(t.catchText||'')+t.notes).toLowerCase().includes(q)) return '';
+    const tideStr = (t.tideType || t.tide || '-') + (t.tidePeak ? ' (vrh ' + t.tidePeak + ')' : '');
+    return '<div class="card"><div class="ctop"><b>📅 '+t.date+(t.place?' • '+t.place:'')+'</b><div class="c-btns"><button class="ebtn" onclick="editF('+i+')">✏️</button><button class="dbtn" onclick="del('+i+')">🗑️</button></div></div>'+(t.photo?'<img src="'+t.photo+'">':'')+(t.catchText?'<div class="catch">🎣 '+t.catchText+'</div>':'')+'<div class="grid"><div class="it"><span class="lbl">🌤️ Vrijeme</span>'+(t.weather||'-')+'</div><div class="it"><span class="lbl">💨 Vjetar</span>'+(t.wind||'-')+'</div><div class="it"><span class="lbl">🌡️ More</span>'+(t.seaTemp||'-')+'</div><div class="it"><span class="lbl">🌕 Pun mj.</span>'+(t.daysFull||'-')+'</div><div class="it"><span class="lbl">🌓 Mjesec</span>'+(t.moonL||'-')+'</div><div class="it"><span class="lbl">🌗 Izl/Zal mjeseca</span>'+(t.moonT||'-')+'</div><div class="it"><span class="lbl">🌊 Plima/Oseka</span>'+tideStr+'</div><div class="it"><span class="lbl">🕒 Doba / Lov</span>'+(t.timeOfDay||'')+' '+(t.bite||'')+'</div></div>'+(t.notes?'<div class="note">📝 '+t.notes+'</div>':'')+'</div>';
+  }).join('');
+}
+
+function openLure() { lEd = -1; lImg = ''; document.querySelectorAll('#lBox input,#lBox textarea').forEach(x => x.value = ''); el('lBox').style.display = 'block'; }
+function closeLure() { lEd = -1; el('lBox').style.display = 'none'; }
+function editLure(i) {
+  const l = lures.at(i); lEd = i; lImg = l.photo || '';
+  el('ln').value = l.name || ''; el('lc').value = l.color || ''; el('lw').value = l.weight || '';
+  el('lf').value = l.fish || ''; el('lno').value = l.notes || ''; el('lBox').style.display = 'block'; window.scrollTo(0,0);
+}
+function saveLure() {
+  const l = { name:el('ln').value, color:el('lc').value, weight:el('lw').value, fish:el('lf').value, notes:el('lno').value, photo:lImg };
+  if (lEd >= 0) lures.splice(lEd, 1, l); else lures.unshift(l);
+  localStorage.setItem('rib_lures', JSON.stringify(lures));
+  closeLure(); drawLures();
+}
+function delLure(i) { if (confirm('Obrisati varalicu?')) { lures.splice(i, 1); localStorage.setItem('rib_lures', JSON.stringify(lures)); drawLures(); } }
+function drawLures() {
+  el('lList').innerHTML = lures.map((l, i) => '<div class="card"><div class="ctop"><b>🪝 '+(l.name||'Varalica')+'</b><div class="c-btns"><button class="ebtn" onclick="editLure('+i+')">✏️</button><button class="dbtn" onclick="delLure('+i+')">🗑️</button></div></div>'+(l.photo?'<img src="'+l.photo+'">':'')+'<div class="grid"><div class="it"><span class="lbl">🎨 Boja</span>'+(l.color||'-')+'</div><div class="it"><span class="lbl">⚖️ Težina/Vel.</span>'+(l.weight||'-')+'</div><div class="it"><span class="lbl">🐟 Ciljana riba</span>'+(l.fish||'-')+'</div><div class="it"><span class="lbl">📝 Detalji</span>'+(l.notes||'-')+'</div></div></div>').join('');
+}
+
+function stats() {
+  if (!trips.length) return el('stBox').innerHTML = '<div class="scard">Još nema unesenih izlazaka za izračun najboljih uvjeta.</div>';
+  const ms = new Array('Siječanj','Veljača','Ožujak','Travanj','Svibanj','Lipanj','Srpanj','Kolovoz','Rujan','Listopad','Studeni','Prosinac');
+  const grp = fn => {
+    const m = {};
+    trips.forEach(t => { const k = fn(t); if(!k) return; if(!m[k]) m[k]={c:0,s:0,w:0}; const pts = t.successRate!==undefined?t.successRate:(t.catchText?2:0); m[k].c++; m[k].s+=pts; if(pts>0) m[k].w++; });
+    return Object.entries(m).sort((a,b) => b.at(1).s - a.at(1).s);
+  };
+  const sYear = grp(t => t.date ? ms.at(new Date(t.date).getMonth()) : '');
+  const sDay = grp(t => t.timeOfDay);
+  const sTide = grp(t => t.tideType || t.tide);
+  const sPlace = grp(t => t.place);
+  const sWind = grp(t => t.wind ? t.wind.split(',').at(0) : '');
+  const sMoon = grp(t => t.moonL ? t.moonL.split('(').at(0).trim() : '');
+
+  const bestCard = '<div class="best-box"><div style="color:#10b981;font-weight:bold;font-size:1.05rem;margin-bottom:8px">🏆 Najbolji uvjeti za ribolov (tvoj prosjek)</div>' +
+    '<div class="srow"><span>📅 Najbolji mjesec:</span><span class="sval">'+(sYear.length?sYear.at(0).at(0):'-')+'</span></div>' +
+    '<div class="srow"><span>🕒 Doba dana:</span><span class="sval">'+(sDay.length?sDay.at(0).at(0):'-')+'</span></div>' +
+    '<div class="srow"><span>🌊 Plima / Oseka:</span><span class="sval">'+(sTide.length?sTide.at(0).at(0):'-')+'</span></div>' +
+    '<div class="srow"><span>💨 Vjetar:</span><span class="sval">'+(sWind.length?sWind.at(0).at(0):'-')+'</span></div>' +
+    '<div class="srow"><span>🌓 Osvjetljenje mj.:</span><span class="sval">'+(sMoon.length?sMoon.at(0).at(0):'-')+'</span></div>' +
+    '<div class="srow"><span>📍 Top pozicija:</span><span class="sval">'+(sPlace.length?sPlace.at(0).at(0):'-')+'</span></div></div>';
+
+  const box = (tit, arr) => arr.length ? '<div class="scard"><b style="color:#0ea5e9">'+tit+'</b>'+arr.slice(0,4).map(x=>'<div class="srow"><span>'+x.at(0)+' ('+x.at(1).c+'x)</span><span class="sval">'+Math.round(x.at(1).w/x.at(1).c*100)+'%</span></div>').join('')+'</div>' : '';
+  el('stBox').innerHTML = bestCard + box('📅 Uspješnost po mjesecima', sYear) + box('🕒 Doba dana', sDay) + box('🌊 Plima / Oseka', sTide) + box('📍 Mjesta', sPlace) + box('💨 Vjetar', sWind);
+}
+draw();
+</script>
+</body>
+</html>
+    '<div class="srow"><span>🌓 Osvjetljenje mj.:</span><span class="sval">'+(sMoon.length?sMoon.at(0).at(0):'-')+'</span></div>' +
+    '<div class="srow"><span>📍 Top pozicija:</span><span class="sval">'+(sPlace.length?sPlace.at(0).at(0):'-')+'</span></div></div>';
+
+  const box = (tit, arr) => arr.length ? '<div class="scard"><b style="color:#0ea5e9">'+tit+'</b>'+arr.slice(0,4).map(x=>'<div class="srow"><span>'+x.at(0)+' ('+x.at(1).c+'x)</span><span class="sval">'+Math.round(x.at(1).w/x.at(1).c*100)+'%</span></div>').join('')+'</div>' : '';
+  el('stBox').innerHTML = bestCard + box('📅 Uspješnost po mjesecima', sYear) + box('🕒 Doba dana', sDay) + box('🌊 Plima / Oseka', sTide) + box('📍 Mjesta', sPlace) + box('💨 Vjetar', sWind);
+}
+draw();
+</script>
+</body>
+</html>
