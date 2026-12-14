@@ -333,13 +333,4 @@ draw();
 </script>
 </body>
 </html>
-    '<div class="srow"><span>🌓 Osvjetljenje mj.:</span><span class="sval">'+(sMoon.length?sMoon.at(0).at(0):'-')+'</span></div>' +
-    '<div class="srow"><span>📍 Top pozicija:</span><span class="sval">'+(sPlace.length?sPlace.at(0).at(0):'-')+'</span></div></div>';
-
-  const box = (tit, arr) => arr.length ? '<div class="scard"><b style="color:#0ea5e9">'+tit+'</b>'+arr.slice(0,4).map(x=>'<div class="srow"><span>'+x.at(0)+' ('+x.at(1).c+'x)</span><span class="sval">'+Math.round(x.at(1).w/x.at(1).c*100)+'%</span></div>').join('')+'</div>' : '';
-  el('stBox').innerHTML = bestCard + box('📅 Uspješnost po mjesecima', sYear) + box('🕒 Doba dana', sDay) + box('🌊 Plima / Oseka', sTide) + box('📍 Mjesta', sPlace) + box('💨 Vjetar', sWind);
-}
-draw();
-</script>
-</body>
-</html>
+    
